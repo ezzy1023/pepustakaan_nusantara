@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pustaka Nusantara - Perpustakaan Digital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Merriweather -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Merriweather"', 'serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F7F3EA',
+                            200: '#EFE6D5',
+                            300: '#E2D2B5',
+                        },
+                        forest: {
+                            700: '#2D5A4C',
+                            800: '#1E3F35',
+                            900: '#142B24',
+                        },
+                        wood: {
+                            600: '#8C5E35',
+                            700: '#6F4826',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cream-50 text-stone-800 font-sans antialiased min-h-screen flex flex-col selection:bg-forest-700 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="bg-forest-900 text-cream-50 shadow-md sticky top-0 z-30 border-b border-forest-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-wood-600 p-2.5 rounded-xl shadow-inner text-cream-50">
+                    <i data-lucide="library" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif font-bold text-xl sm:text-2xl tracking-tight text-cream-50">Pustaka Nusantara</h1>
+                    <p class="text-xs text-cream-300 hidden sm:block">Sistem Katalog & Manajemen Perpustakaan Digital</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="resetDefaultData()" title="Reset ke Data Awal" class="text-xs sm:text-sm text-cream-300 hover:text-white px-3 py-2 rounded-lg hover:bg-forest-800 transition flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Reset Data</span>
+                </button>
+                <button onclick="openModal('modal-tambah')" class="bg-wood-600 hover:bg-wood-700 text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 active:scale-95">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Tambah Buku</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Statistik Ringkas -->
+        <section aria-label="Statistik Perpustakaan" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <!-- Total Buku -->
+            <div class="bg-white rounded-2xl p-6 border border-cream-200 shadow-sm flex items-center justify-between transition hover:shadow-md">
+                <div>
+                    <p class="text-sm font-medium text-stone-500">Total Koleksi Buku</p>
+                    <p id="stat-total" class="text-3xl font-bold text-forest-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-cream-100 text-forest-800 flex items-center justify-center">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Buku Tersedia -->
+            <div class="bg-white rounded-2xl p-6 border border-cream-200 shadow-sm flex items-center justify-between transition hover:shadow-md">
+                <div>
+                    <p class="text-sm font-medium text-stone-500">Buku Tersedia</p>
+                    <p id="stat-tersedia" class="text-3xl font-bold text-emerald-700 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Buku Dipinjam -->
+            <div class="bg-white rounded-2xl p-6 border border-cream-200 shadow-sm flex items-center justify-between transition hover:shadow-md">
+                <div>
+                    <p class="text-sm font-medium text-stone-500">Sedang Dipinjam</p>
+                    <p id="stat-dipinjam" class="text-3xl font-bold text-amber-700 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <i data-lucide="bookmark-minus" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pencarian & Filter Kategori -->
+        <section class="bg-white rounded-2xl p-4 sm:p-6 border border-cream-200 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
+                <!-- Input Pencarian -->
+                <div class="relative flex-grow max-w-xl">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Cari judul buku atau nama penulis..." 
+                        class="w-full pl-11 pr-4 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700 focus:border-transparent transition"
+                    >
+                </div>
+
+                <!-- Filter Status Cepat -->
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="text-stone-500 font-medium hidden sm:inline">Status:</span>
+                    <select id="status-filter" class="bg-cream-50 border border-cream-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-forest-700">
+                        <option value="Semua">Semua Status</option>
+                        <option value="Tersedia">Tersedia</option>
+                        <option value="Dipinjam">Dipinjam</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Pil Kategori -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-1" id="category-filters">
+                <button data-category="Semua" class="cat-btn active px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-forest-800 text-white shadow-sm">
+                    Semua Kategori
+                </button>
+                <button data-category="Fiksi" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-cream-100 text-stone-700 hover:bg-cream-200">
+                    Fiksi
+                </button>
+                <button data-category="Sains" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-cream-100 text-stone-700 hover:bg-cream-200">
+                    Sains
+                </button>
+                <button data-category="Sejarah" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-cream-100 text-stone-700 hover:bg-cream-200">
+                    Sejarah
+                </button>
+                <button data-category="Teknologi" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-cream-100 text-stone-700 hover:bg-cream-200">
+                    Teknologi
+                </button>
+                <button data-category="Pengembangan Diri" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap bg-cream-100 text-stone-700 hover:bg-cream-200">
+                    Pengembangan Diri
+                </button>
+            </div>
+        </section>
+
+        <!-- Grid Katalog Buku -->
+        <section>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-serif font-bold text-xl text-forest-900">Katalog Koleksi Buku</h2>
+                <span id="result-count" class="text-sm text-stone-500">Menampilkan 0 buku</span>
+            </div>
+
+            <!-- Container Kartu Buku -->
+            <div id="book-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Diisi secara dinamis via JavaScript -->
+            </div>
+
+            <!-- Empty State jika pencarian tidak ditemukan -->
+            <div id="empty-state" class="hidden bg-white rounded-2xl border border-cream-200 p-12 text-center space-y-3">
+                <div class="w-16 h-16 bg-cream-100 text-wood-600 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="book-x" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-serif font-bold text-lg text-stone-800">Buku Tidak Ditemukan</h3>
+                <p class="text-sm text-stone-500 max-w-md mx-auto">Maaf, tidak ada buku yang sesuai dengan kata kunci pencarian atau filter kategori yang Anda pilih.</p>
+                <button onclick="resetFilters()" class="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-forest-800 text-white text-sm font-medium rounded-xl hover:bg-forest-900 transition">
+                    Reset Pencarian
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-forest-900 text-cream-200 py-6 mt-12 border-t border-forest-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+            <div class="flex items-center gap-2">
+                <i data-lucide="book-marked" class="w-4 h-4 text-wood-600"></i>
+                <span class="font-serif font-semibold text-cream-50">Pustaka Nusantara</span>
+            </div>
+            <p class="text-cream-300 text-xs sm:text-sm text-center">Membaca adalah jendela dunia. Data tersimpan otomatis di browser Anda.</p>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: TAMBAH BUKU BARU                  -->
+    <!-- ========================================== -->
+    <div id="modal-tambah" class="fixed inset-0 z-50 hidden bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-cream-200 space-y-5 animate-fade-in">
+            <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-cream-100 text-forest-800 rounded-lg">
+                        <i data-lucide="book-plus" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-serif font-bold text-lg text-forest-900">Tambah Koleksi Buku</h3>
+                </div>
+                <button onclick="closeModal('modal-tambah')" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-tambah-buku" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Judul Buku <span class="text-red-500">*</span></label>
+                    <input type="text" id="input-judul" required placeholder="Contoh: Bumi Manusia" class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Nama Penulis <span class="text-red-500">*</span></label>
+                    <input type="text" id="input-penulis" required placeholder="Contoh: Pramoedya Ananta Toer" class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Kategori <span class="text-red-500">*</span></label>
+                        <select id="input-kategori" required class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                            <option value="Fiksi">Fiksi</option>
+                            <option value="Sains">Sains</option>
+                            <option value="Sejarah">Sejarah</option>
+                            <option value="Teknologi">Teknologi</option>
+                            <option value="Pengembangan Diri">Pengembangan Diri</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Tahun Terbit</label>
+                        <input type="number" id="input-tahun" placeholder="2023" min="1800" max="2099" value="2024" class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">URL Gambar Sampul (Opsional)</label>
+                    <input type="url" id="input-cover" placeholder="https://..." class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                    <p class="text-xs text-stone-400 mt-1">Kosongkan untuk menggunakan sampul ilustrasi otomatis sesuai kategori.</p>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-cream-200">
+                    <button type="button" onclick="closeModal('modal-tambah')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:bg-cream-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-forest-800 hover:bg-forest-900 text-white shadow-sm transition">
+                        Simpan Buku
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: PINJAM BUKU                       -->
+    <!-- ========================================== -->
+    <div id="modal-pinjam" class="fixed inset-0 z-50 hidden bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-cream-200 space-y-5">
+            <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-amber-50 text-amber-700 rounded-lg">
+                        <i data-lucide="book-up" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-serif font-bold text-lg text-forest-900">Formulir Peminjaman</h3>
+                </div>
+                <button onclick="closeModal('modal-pinjam')" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-cream-100 p-3.5 rounded-xl border border-cream-200">
+                <p class="text-xs text-stone-500">Buku yang akan dipinjam:</p>
+                <p id="pinjam-judul-buku" class="font-serif font-bold text-forest-900 text-base mt-0.5">-</p>
+                <p id="pinjam-penulis-buku" class="text-xs text-stone-600 mt-0.5">-</p>
+            </div>
+
+            <form id="form-pinjam-buku" class="space-y-4">
+                <input type="hidden" id="pinjam-book-id">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Nama Peminjam <span class="text-red-500">*</span></label>
+                    <input type="text" id="input-peminjam" required placeholder="Masukkan nama lengkap peminjam" class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Tanggal Peminjaman <span class="text-red-500">*</span></label>
+                    <input type="date" id="input-tanggal" required class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-cream-200">
+                    <button type="button" onclick="closeModal('modal-pinjam')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:bg-cream-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-wood-600 hover:bg-wood-700 text-white shadow-sm transition">
+                        Konfirmasi Pinjam
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 3: KONFIRMASI PENGEMBALIAN / HAPUS   -->
+    <!-- ========================================== -->
+    <div id="modal-konfirmasi" class="fixed inset-0 z-50 hidden bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-cream-200 space-y-4 text-center">
+            <div id="konfirmasi-icon-wrap" class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+                <i id="konfirmasi-icon" data-lucide="rotate-ccw" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1.5">
+                <h3 id="konfirmasi-judul" class="font-serif font-bold text-lg text-forest-900">Kembalikan Buku?</h3>
+                <p id="konfirmasi-pesan" class="text-sm text-stone-600">Apakah Anda yakin ingin menandai buku ini telah dikembalikan?</p>
+            </div>
+            <div class="pt-2 flex items-center justify-center gap-3">
+                <button onclick="closeModal('modal-konfirmasi')" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-stone-600 bg-cream-100 hover:bg-cream-200 transition">
+                    Batal
+                </button>
+                <button id="konfirmasi-btn-ya" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-forest-800 hover:bg-forest-900 text-white transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        /**
+         * DATA AWAL PERPUSTAKAAN (SEED DATA)
+         * Digunakan jika localStorage masih kosong atau saat pengguna menekan tombol Reset.
+         */
+        const INITIAL_BOOKS = [
+            {
+                id: 'bk-1',
+                judul: 'Laskar Pelangi',
+                penulis: 'Andrea Hirata',
+                kategori: 'Fiksi',
+                tahun: 2005,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            },
+            {
+                id: 'bk-2',
+                judul: 'Kosmos (Cosmos)',
+                penulis: 'Carl Sagan',
+                kategori: 'Sains',
+                tahun: 1980,
+                cover: '',
+                status: 'Dipinjam',
+                peminjam: 'Budi Santoso',
+                tanggalPinjam: '2026-12-01'
+            },
+            {
+                id: 'bk-3',
+                judul: 'Sejarah Nusantara yang Disembunyikan',
+                penulis: 'Fatimah Purwoko',
+                kategori: 'Sejarah',
+                tahun: 2018,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            },
+            {
+                id: 'bk-4',
+                judul: 'Clean Code: Panduan Kode Rapi',
+                penulis: 'Robert C. Martin',
+                kategori: 'Teknologi',
+                tahun: 2008,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            },
+            {
+                id: 'bk-5',
+                judul: 'Filosofi Teras',
+                penulis: 'Henry Manampiring',
+                kategori: 'Pengembangan Diri',
+                tahun: 2018,
+                cover: '',
+                status: 'Dipinjam',
+                peminjam: 'Siti Aminah',
+                tanggalPinjam: '2026-11-28'
+            },
+            {
+                id: 'bk-6',
+                judul: 'Bumi Manusia',
+                penulis: 'Pramoedya Ananta Toer',
+                kategori: 'Fiksi',
+                tahun: 1980,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            },
+            {
+                id: 'bk-7',
+                judul: 'Sapiens: Riwayat Singkat Umat Manusia',
+                penulis: 'Yuval Noah Harari',
+                kategori: 'Sejarah',
+                tahun: 2011,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            },
+            {
+                id: 'bk-8',
+                judul: 'Atomic Habits',
+                penulis: 'James Clear',
+                kategori: 'Pengembangan Diri',
+                tahun: 2018,
+                cover: '',
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            }
+        ];
+
+        const STORAGE_KEY = 'pustaka_nusantara_books_v1';
+
+        // State Aplikasi
+        let books = [];
+        let activeCategory = 'Semua';
+        let searchQuery = '';
+        let statusFilter = 'Semua';
+
+        // Konfigurasi Estetika Sampul Berdasarkan Kategori
+        const CATEGORY_THEMES = {
+            'Fiksi': {
+                gradient: 'from-rose-800 to-amber-900',
+                badge: 'bg-rose-50 text-rose-800 border-rose-200',
+                icon: 'feather'
+            },
+            'Sains': {
+                gradient: 'from-cyan-800 to-teal-900',
+                badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+                icon: 'atom'
+            },
+            'Sejarah': {
+                gradient: 'from-amber-800 to-stone-900',
+                badge: 'bg-amber-50 text-amber-800 border-amber-200',
+                icon: 'landmark'
+            },
+            'Teknologi': {
+                gradient: 'from-indigo-800 to-slate-900',
+                badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                icon: 'cpu'
+            },
+            'Pengembangan Diri': {
+                gradient: 'from-emerald-800 to-forest-900',
+                badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                icon: 'compass'
+            }
+        };
+
+        /**
+         * INISIALISASI APLIKASI
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadBooksFromStorage();
+            setupEventListeners();
+            renderApp();
+        });
+
+        function loadBooksFromStorage() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    books = JSON.parse(stored);
+                } else {
+                    books = [...INITIAL_BOOKS];
+                    saveBooksToStorage();
+                }
+            } catch (error) {
+                console.error('Gagal membaca localStorage:', error);
+                books = [...INITIAL_BOOKS];
+            }
+        }
+
+        function saveBooksToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+            } catch (error) {
+                console.error('Gagal menyimpan ke localStorage:', error);
+                showToast('Gagal menyimpan perubahan ke penyimpanan lokal.', 'error');
+            }
+        }
+
+        /**
+         * SETUP EVENT LISTENERS
+         */
+        function setupEventListeners() {
+            // Pencarian Real-time
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                renderBooks();
+            });
+
+            // Filter Status
+            document.getElementById('status-filter').addEventListener('change', (e) => {
+                statusFilter = e.target.value;
+                renderBooks();
+            });
+
+            // Filter Kategori
+            const catButtons = document.querySelectorAll('.cat-btn');
+            catButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Update UI tombol aktif
+                    catButtons.forEach(b => {
+                        b.classList.remove('bg-forest-800', 'text-white', 'shadow-sm');
+                        b.classList.add('bg-cream-100', 'text-stone-700', 'hover:bg-cream-200');
+                    });
+                    btn.classList.remove('bg-cream-100', 'text-stone-700', 'hover:bg-cream-200');
+                    btn.classList.add('bg-forest-800', 'text-white', 'shadow-sm');
+
+                    activeCategory = btn.getAttribute('data-category');
+                    renderBooks();
+                });
+            });
+
+            // Form Tambah Buku
+            document.getElementById('form-tambah-buku').addEventListener('submit', handleTambahBuku);
+
+            // Form Pinjam Buku
+            document.getElementById('form-pinjam-buku').addEventListener('submit', handlePinjamBuku);
+        }
+
+        /**
+         * RENDER STATISTIK & KATALOG
+         */
+        function renderApp() {
+            updateStatistics();
+            renderBooks();
+        }
+
+        function updateStatistics() {
+            const total = books.length;
+            const tersedia = books.filter(b => b.status === 'Tersedia').length;
+            const dipinjam = books.filter(b => b.status === 'Dipinjam').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-tersedia').textContent = tersedia;
+            document.getElementById('stat-dipinjam').textContent = dipinjam;
+        }
+
+        function renderBooks() {
+            const grid = document.getElementById('book-grid');
+            const emptyState = document.getElementById('empty-state');
+            const resultCount = document.getElementById('result-count');
+
+            // Filter data
+            const filteredBooks = books.filter(book => {
+                const matchCategory = activeCategory === 'Semua' || book.kategori === activeCategory;
+                const matchStatus = statusFilter === 'Semua' || book.status === statusFilter;
+                const matchSearch = book.judul.toLowerCase().includes(searchQuery) || 
+                                    book.penulis.toLowerCase().includes(searchQuery);
+                return matchCategory && matchStatus && matchSearch;
+            });
+
+            resultCount.textContent = `Menampilkan ${filteredBooks.length} dari ${books.length} buku`;
+
+            if (filteredBooks.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = filteredBooks.map(book => {
+                const theme = CATEGORY_THEMES[book.kategori] || CATEGORY_THEMES['Fiksi'];
+                const isAvailable = book.status === 'Tersedia';
+
+                // Render Cover (Gambar URL jika ada, atau Ilustrasi Sampul Buku Klasik)
+                const coverHTML = book.cover 
+                    ? `<img src="${escapeHTML(book.cover)}" alt="${escapeHTML(book.judul)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+                       <div class="hidden w-full h-full bg-gradient-to-br ${theme.gradient} p-5 flex-col justify-between text-cream-50 relative overflow-hidden">
+                            ${generateBookCoverArt(book, theme)}
+                       </div>`
+                    : `<div class="w-full h-full bg-gradient-to-br ${theme.gradient} p-5 flex flex-col justify-between text-cream-50 relative overflow-hidden">
+                            ${generateBookCoverArt(book, theme)}
+                       </div>`;
+
+                return `
+                <article class="bg-white rounded-2xl border border-cream-200 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden group">
+                    <!-- Sampul Buku -->
+                    <div class="h-48 w-full relative overflow-hidden bg-cream-200">
+                        ${coverHTML}
+                        
+                        <!-- Badge Status di Pojok Kanan Atas -->
+                        <div class="absolute top-3 right-3">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm backdrop-blur-md ${
+                                isAvailable 
+                                ? 'bg-emerald-50/95 text-emerald-800 border border-emerald-200' 
+                                : 'bg-amber-50/95 text-amber-800 border border-amber-200'
+                            }">
+                                <span class="w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-emerald-600' : 'bg-amber-600'}"></span>
+                                ${book.status}
+                            </span>
+                        </div>
+
+                        <!-- Tombol Hapus Buku (Muncul saat hover) -->
+                        <button onclick="confirmDeleteBook('${book.id}')" title="Hapus Buku" class="absolute top-3 left-3 p-1.5 rounded-lg bg-black/40 text-white/80 hover:bg-red-600 hover:text-white opacity-0 group-hover:opacity-100 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Detail Informasi Buku -->
+                    <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${theme.badge}">
+                                    ${escapeHTML(book.kategori)}
+                                </span>
+                                <span class="text-xs text-stone-400">${book.tahun || ''}</span>
+                            </div>
+                            
+                            <h3 class="font-serif font-bold text-base text-forest-900 line-clamp-2 leading-snug" title="${escapeHTML(book.judul)}">
+                                ${escapeHTML(book.judul)}
+                            </h3>
+                            <p class="text-sm text-stone-600 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-stone-400 shrink-0"></i>
+                                <span class="truncate">${escapeHTML(book.penulis)}</span>
+                            </p>
+                        </div>
+
+                        <!-- Info Peminjam (Jika sedang dipinjam) -->
+                        ${!isAvailable ? `
+                            <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 text-xs space-y-1">
+                                <div class="flex items-center gap-1.5 text-amber-900 font-medium">
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
+                                    <span class="truncate">Dipinjam: ${escapeHTML(book.peminjam)}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-amber-700">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Tgl: ${formatTanggal(book.tanggalPinjam)}</span>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Tombol Aksi -->
+                        <div class="pt-2 border-t border-cream-100">
+                            ${isAvailable ? `
+                                <button onclick="openPinjamModal('${book.id}')" class="w-full py-2.5 px-4 bg-forest-800 hover:bg-forest-900 text-white text-sm font-medium rounded-xl transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]">
+                                    <i data-lucide="book-up" class="w-4 h-4"></i>
+                                    <span>Pinjam Buku</span>
+                                </button>
+                            ` : `
+                                <button onclick="confirmReturnBook('${book.id}')" class="w-full py-2.5 px-4 bg-cream-100 hover:bg-cream-200 text-forest-900 border border-cream-300 text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2 active:scale-[0.98]">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-wood-600"></i>
+                                    <span>Kembalikan Buku</span>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            // Render ulang ikon Lucide
+            lucide.createIcons();
+        }
+
+        /**
+         * HELPER: MEMBUAT SAMPUL BUKU ILUSTRASI ESTETIK
+         */
+        function generateBookCoverArt(book, theme) {
+            return `
+                <!-- Garis Punggung Buku di Kiri -->
+                <div class="absolute inset-y-0 left-0 w-3 bg-black/25 border-r border-white/10"></div>
+                <!-- Ornamen Lingkaran Dekoratif -->
+                <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+                
+                <div class="pl-2 flex justify-between items-start">
+                    <div class="p-2 rounded-lg bg-white/15 backdrop-blur-sm">
+                        <i data-lucide="${theme.icon}" class="w-5 h-5 text-cream-50"></i>
+                    </div>
+                </div>
+                
+                <div class="pl-2 space-y-1 z-10">
+                    <p class="font-serif font-bold text-sm leading-tight line-clamp-2 text-white drop-shadow-sm">
+                        ${escapeHTML(book.judul)}
+                    </p>
+                    <p class="text-[11px] text-cream-200 truncate">
+                        ${escapeHTML(book.penulis)}
+                    </p>
+                </div>
+            `;
+        }
+
+        /**
+         * FITUR TAMBAH BUKU BARU
+         */
+        function handleTambahBuku(e) {
+            e.preventDefault();
+            
+            const judul = document.getElementById('input-judul').value.trim();
+            const penulis = document.getElementById('input-penulis').value.trim();
+            const kategori = document.getElementById('input-kategori').value;
+            const tahun = document.getElementById('input-tahun').value;
+            const cover = document.getElementById('input-cover').value.trim();
+
+            if (!judul || !penulis) return;
+
+            const newBook = {
+                id: 'bk-' + Date.now(),
+                judul,
+                penulis,
+                kategori,
+                tahun: tahun ? parseInt(tahun) : new Date().getFullYear(),
+                cover,
+                status: 'Tersedia',
+                peminjam: null,
+                tanggalPinjam: null
+            };
+
+            books.unshift(newBook); // Tambahkan ke urutan paling atas
+            saveBooksToStorage();
+            renderApp();
+
+            // Reset & Tutup Modal
+            e.target.reset();
+            closeModal('modal-tambah');
+            showToast(`Buku "${judul}" berhasil ditambahkan ke katalog!`, 'success');
+        }
+
+        /**
+         * FITUR PEMINJAMAN BUKU
+         */
+        function openPinjamModal(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            document.getElementById('pinjam-book-id').value = book.id;
+            document.getElementById('pinjam-judul-buku').textContent = book.judul;
+            document.getElementById('pinjam-penulis-buku').textContent = `Penulis: ${book.penulis}`;
+            
+            // Set tanggal hari ini sebagai default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-tanggal').value = today;
+            document.getElementById('input-peminjam').value = '';
+
+            openModal('modal-pinjam');
+            setTimeout(() => document.getElementById('input-peminjam').focus(), 100);
+        }
+
+        function handlePinjamBuku(e) {
+            e.preventDefault();
+            const bookId = document.getElementById('pinjam-book-id').value;
+            const peminjam = document.getElementById('input-peminjam').value.trim();
+            const tanggalPinjam = document.getElementById('input-tanggal').value;
+
+            const bookIndex = books.findIndex(b => b.id === bookId);
+            if (bookIndex === -1 || !peminjam) return;
+
+            books[bookIndex].status = 'Dipinjam';
+            books[bookIndex].peminjam = peminjam;
+            books[bookIndex].tanggalPinjam = tanggalPinjam;
+
+            saveBooksToStorage();
+            renderApp();
+            closeModal('modal-pinjam');
+            showToast(`Buku berhasil dipinjam oleh ${peminjam}.`, 'info');
+        }
+
+        /**
+         * FITUR PENGEMBALIAN BUKU (MENGGUNAKAN MODAL KONFIRMASI KUSTOM)
+         */
+        function confirmReturnBook(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            const iconWrap = document.getElementById('konfirmasi-icon-wrap');
+            iconWrap.className = 'w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto';
+            iconWrap.innerHTML = '<i data-lucide="check-circle" class="w-6 h-6"></i>';
+
+            document.getElementById('konfirmasi-judul').textContent = 'Kembalikan Buku?';
+            document.getElementById('konfirmasi-pesan').textContent = `Konfirmasi pengembalian buku "${book.judul}" dari peminjam (${book.peminjam})?`;
+            
+            const btnYa = document.getElementById('konfirmasi-btn-ya');
+            btnYa.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-forest-800 hover:bg-forest-900 text-white transition';
+            btnYa.textContent = 'Ya, Kembalikan';
+            
+            btnYa.onclick = () => {
+                book.status = 'Tersedia';
+                book.peminjam = null;
+                book.tanggalPinjam = null;
+                saveBooksToStorage();
+                renderApp();
+                closeModal('modal-konfirmasi');
+                showToast(`Buku "${book.judul}" telah dikembalikan dan tersedia.`, 'success');
+            };
+
+            openModal('modal-konfirmasi');
+            lucide.createIcons();
+        }
+
+        /**
+         * FITUR HAPUS BUKU
+         */
+        function confirmDeleteBook(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            const iconWrap = document.getElementById('konfirmasi-icon-wrap');
+            iconWrap.className = 'w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto';
+            iconWrap.innerHTML = '<i data-lucide="trash-2" class="w-6 h-6"></i>';
+
+            document.getElementById('konfirmasi-judul').textContent = 'Hapus Buku dari Katalog?';
+            document.getElementById('konfirmasi-pesan').textContent = `Buku "${book.judul}" akan dihapus permanen dari daftar perpustakaan.`;
+            
+            const btnYa = document.getElementById('konfirmasi-btn-ya');
+            btnYa.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-red-600 hover:bg-red-700 text-white transition';
+            btnYa.textContent = 'Hapus Permanen';
+            
+            btnYa.onclick = () => {
+                books = books.filter(b => b.id !== bookId);
+                saveBooksToStorage();
+                renderApp();
+                closeModal('modal-konfirmasi');
+                showToast(`Buku "${book.judul}" telah dihapus.`, 'info');
+            };
+
+            openModal('modal-konfirmasi');
+            lucide.createIcons();
+        }
+
+        /**
+         * RESET DATA & FILTER
+         */
+        function resetDefaultData() {
+            const iconWrap = document.getElementById('konfirmasi-icon-wrap');
+            iconWrap.className = 'w-12 h-12 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center mx-auto';
+            iconWrap.innerHTML = '<i data-lucide="rotate-ccw" class="w-6 h-6"></i>';
+
+            document.getElementById('konfirmasi-judul').textContent = 'Reset Data Perpustakaan?';
+            document.getElementById('konfirmasi-pesan').textContent = 'Semua perubahan akan dikembalikan ke daftar koleksi buku bawaan awal.';
+            
+            const btnYa = document.getElementById('konfirmasi-btn-ya');
+            btnYa.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-wood-600 hover:bg-wood-700 text-white transition';
+            btnYa.textContent = 'Reset Data';
+            
+            btnYa.onclick = () => {
+                books = [...INITIAL_BOOKS];
+                saveBooksToStorage();
+                resetFilters();
+                renderApp();
+                closeModal('modal-konfirmasi');
+                showToast('Data perpustakaan telah direset ke pengaturan awal.', 'info');
+            };
+
+            openModal('modal-konfirmasi');
+            lucide.createIcons();
+        }
+
+        function resetFilters() {
+            searchQuery = '';
+            activeCategory = 'Semua';
+            statusFilter = 'Semua';
+
+            document.getElementById('search-input').value = '';
+            document.getElementById('status-filter').value = 'Semua';
+
+            const catButtons = document.querySelectorAll('.cat-btn');
+            catButtons.forEach(b => {
+                if (b.getAttribute('data-category') === 'Semua') {
+                    b.classList.remove('bg-cream-100', 'text-stone-700', 'hover:bg-cream-200');
+                    b.classList.add('bg-forest-800', 'text-white', 'shadow-sm');
+                } else {
+                    b.classList.remove('bg-forest-800', 'text-white', 'shadow-sm');
+                    b.classList.add('bg-cream-100', 'text-stone-700', 'hover:bg-cream-200');
+                }
+            });
+
+            renderBooks();
+        }
+
+        /**
+         * MODAL & TOAST UTILITIES
+         */
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Tutup modal jika klik di luar area konten modal
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'modal-tambah') closeModal('modal-tambah');
+            if (e.target.id === 'modal-pinjam') closeModal('modal-pinjam');
+            if (e.target.id === 'modal-konfirmasi') closeModal('modal-konfirmasi');
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-forest-900 text-cream-50 border-forest-700',
+                info: 'bg-stone-800 text-white border-stone-700',
+                error: 'bg-red-800 text-white border-red-700'
+            };
+
+            toast.className = `${colors[type]} border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Animasi masuk
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Hapus otomatis setelah 3.5 detik
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function formatTanggal(dateString) {
+            if (!dateString) return '-';
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
